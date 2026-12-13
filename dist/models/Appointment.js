@@ -65,6 +65,10 @@ const appointmentSchema = new mongoose_1.default.Schema({
 }, {
     timestamps: true,
 });
+appointmentSchema.index({ doctor: 1, appointmentDate: 1 }, {
+    unique: true,
+    partialFilterExpression: { status: { $in: ["pending", "confirmed"] } },
+});
 const Appointment = mongoose_1.default.model("Appointment", appointmentSchema);
 exports.default = Appointment;
 //# sourceMappingURL=Appointment.js.map

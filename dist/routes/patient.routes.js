@@ -16,6 +16,23 @@ router.use(auth_middleware_1.verifyToken, (0, auth_middleware_1.restrictTo)("pat
 router.get("/", booking_controller_1.getAppointments);
 // POST /patient/appointments — book a new appointment
 router.post("/", booking_controller_1.createAppointment);
+router.get("/busy", (0, helpers_1.asyncHandler)(async (req, res) => {
+    const { doctorId, start } = req.query;
+    const from = new Date(String(start));
+    if (!/^[a-f0-9]{24}$/i.test(String(doctorId)) ||
+        !Number.isFinite(from.getTime())) {
+        throw new helpers_1.AppError("Choose a doctor and date.", 400);
+    }
+    const busy = await Appointment_1.default.distinct("appointmentDate", {
+        doctor: String(doctorId),
+        status: { $in: ["pending", "confirmed"] },
+        appointmentDate: {
+            $gte: from,
+            $lt: new Date(from.getTime() + 26 * 3600000),
+        },
+    });
+    res.json({ data: busy });
+}));
 // PATCH /patient/appointments/:id/status — patients can only cancel
 router.patch("/:id/status", (0, helpers_1.asyncHandler)(async (req, res) => {
     const { status } = req.body;

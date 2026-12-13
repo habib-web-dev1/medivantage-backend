@@ -23,15 +23,19 @@ export const createAppointment = asyncHandler(
       throw new AppError("doctorId and appointmentDate are required.", 400);
     }
 
-    // Double-booking check
-    const conflict = await Appointment.findOne({
-      doctor: doctorId,
-      appointmentDate: new Date(appointmentDate),
-      status: { $in: ["pending", "confirmed"] },
-    });
-
-    if (conflict) {
-      throw new AppError("This time slot is already booked.", 409);
+    const date = new Date(appointmentDate);
+    if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) {
+      throw new AppError("Choose a future date and time.", 400);
+    }
+    if (
+      !(await User.exists({
+        _id: doctorId,
+        role: "doctor",
+        isActive: true,
+        "doctorProfile.isVerified": true,
+      }))
+    ) {
+      throw new AppError("Choose an available doctor.", 400);
     }
 
     const appointment = await Appointment.create({
@@ -43,6 +47,10 @@ export const createAppointment = asyncHandler(
         reportedSymptoms: symptoms ?? [],
         aiSuggestedPreliminaryDiagnosis: aiDiagnosis,
       },
+    }).catch((error) => {
+      if (error.code === 11000)
+        throw new AppError("Slot taken. Choose another time.", 409);
+      throw error;
     });
 
     // Notify the doctor in real-time (non-critical — do not fail the request)

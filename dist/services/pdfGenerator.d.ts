@@ -14,9 +14,7 @@ export interface PrescriptionData {
     clinicalNotes?: string;
 }
 /**
- * Generates a PDF prescription from the provided data.
- * Reads the HTML template, performs token substitution, and renders via
- * html-pdf-node (Puppeteer under the hood).
+ * Generates a PDF prescription using jsPDF (pure JS — works on Vercel serverless).
  */
 export declare function generatePrescriptionPdf(data: PrescriptionData): Promise<Buffer>;
 //# sourceMappingURL=pdfGenerator.d.ts.map

@@ -21,6 +21,7 @@ const calculateSymptomMatch = async (inputSymptoms) => {
             results.push({
                 diseaseId: disease._id.toString(),
                 name: disease.name,
+                matchedSymptoms: matched,
                 probabilityMatch: matchPercentage,
                 description: disease.description,
                 precautions: disease.precautions,

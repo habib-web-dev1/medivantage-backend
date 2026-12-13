@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/Deployed-Vercel-000000?style=flat-square&logo=vercel&logoColor=white" />
 </p>
 
-> REST API powering the MediVantage AI-driven healthcare platform. Handles authentication, appointments, prescriptions, AI symptom analysis, and real-time notifications.
+> REST API powering the MediVantage healthcare platform. Handles authentication, appointments, prescriptions, Rule-based symptom analysis, and real-time notifications.
 
 ---
 
@@ -44,7 +44,7 @@
 - **JWT Authentication** — Access tokens (15 min) + HttpOnly refresh cookies (7 days) with silent token rotation
 - **Role-Based Access Control** — Three roles: `patient`, `doctor`, `admin` with route-level guards
 - **Appointment Booking** — Full lifecycle management: pending → confirmed → completed/cancelled
-- **AI Symptom Engine** — Probabilistic disease matching from reported symptoms
+- **Rule-based Symptom Engine** — Rule-based matching from reported symptoms
 - **PDF Prescriptions** — Server-side PDF generation with jsPDF (serverless-compatible)
 - **Real-time Notifications** — Socket.io integration for live appointment and prescription events
 - **Medicine & Disease Catalog** — Searchable, paginated REST endpoints
@@ -151,7 +151,7 @@ npm install
 cp .env.example .env
 # Edit .env with your values
 
-# Seed the database with demo data
+# Optional, only after configuring DEMO_MONGO_URI below
 npm run seed
 
 # Start the development server
@@ -227,7 +227,7 @@ All endpoints are prefixed with `/api/v1`.
 | `GET`  | `/medicines`      | Public | List medicines (paginated, searchable) |
 | `GET`  | `/medicines/:id`  | Public | Get medicine by ID                     |
 | `GET`  | `/diseases`       | Auth   | List diseases                          |
-| `POST` | `/engine/analyze` | Auth   | AI symptom analysis                    |
+| `POST` | `/engine/analyze` | Auth   | Rule-based symptom analysis                    |
 
 ### Doctors
 
@@ -367,16 +367,13 @@ Import `render.yaml` via the Render dashboard. Set `MONGO_URI` and `FRONTEND_URL
 
 ## Database Seed
 
-The seed script populates the database with demo data:
+Use a dedicated MongoDB 7+ database for fictional data. Set DEMO_MONGO_URI and MONGO_URI in the demo API environment to the same database, for example `mongodb://127.0.0.1:27017/medivantage_demo`. Run `npm run seed` before starting this instance. Enable NEXT_PUBLIC_DEMO_FIXTURES=true on the matching frontend.
 
-- **50 medicines** across 8 categories
-- **30 diseases** with symptom mappings and suggested medications
-- **10 verified doctors** across all specializations
-- **1 demo patient** account
+The script requires the database name medivantage_demo. It creates one fictional patient and verified doctor and resets two fixed sample visits, one pending tomorrow and one completed with a sample PDF. Other records are preserved. The medicine and disease directories are separate datasets.
 
-```bash
-npm run seed
-```
+Run `npm test` to exercise competing bookings, cancellation and repeat seeding in a temporary local database. The first run downloads MongoDB unless MONGOMS_SYSTEM_BINARY points at an existing mongod executable. Run `npm run build` before deployment.
+
+Before enabling bookings on an existing database, resolve any duplicate active doctor/time pairs and verify the unique partial index defined in src/models/Appointment.ts was created. Deploy the API before the frontend so GET /api/v1/patient/appointments/busy is available.
 
 ---
 
@@ -402,3 +399,13 @@ This project is for portfolio and demonstration purposes.
 <div align="center">
   Built with ❤️ by <a href="https://github.com/habib-web-dev1">habib-web-dev1</a>
 </div>
+
+See the [portfolio polish plan and verification record](docs/portfolio-polish.md).
+
+### Booking index verification
+
+From the linked backend directory, run this read-only check with the Vercel CLI and development dependencies installed.
+
+    vercel env run -e production -- node -r ts-node/register src/scripts/checkBookingIndex.ts
+
+Expect indexed to be true and duplicateSlots to be zero. The check reports aggregate results only.

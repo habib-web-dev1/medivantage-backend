@@ -11,6 +11,7 @@ type IDiseasePopulated = Omit<IDisease, "suggestedMeds"> & {
 export interface EngineResult {
   diseaseId: string;
   name: string;
+  matchedSymptoms: string[];
   probabilityMatch: number;
   description: string;
   precautions: string[];
@@ -41,6 +42,7 @@ export const calculateSymptomMatch = async (
       results.push({
         diseaseId: disease._id.toString(),
         name: disease.name,
+        matchedSymptoms: matched,
         probabilityMatch: matchPercentage,
         description: disease.description,
         precautions: disease.precautions,

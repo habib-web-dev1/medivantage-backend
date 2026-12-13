@@ -8,7 +8,7 @@
     "start": "node dist/server.js",
     "dev": "nodemon src/server.ts",
     "seed": "ts-node src/scripts/seed.ts",
-    "test": "jest --runInBand --passWithNoTests",
+    "test": "jest --runInBand",
     "test:watch": "jest --watch"
   },
   "keywords": [],
@@ -26,6 +26,7 @@
     "@types/supertest": "^7.2.0",
     "fast-check": "^4.8.0",
     "jest": "^30.4.2",
+    "mongodb-memory-server-core": "^10.4.3",
     "nodemon": "^3.1.14",
     "supertest": "^7.2.2",
     "ts-jest": "^29.4.11",

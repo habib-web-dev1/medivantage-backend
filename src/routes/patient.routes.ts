@@ -19,6 +19,29 @@ router.get("/", getAppointments);
 // POST /patient/appointments — book a new appointment
 router.post("/", createAppointment);
 
+router.get(
+  "/busy",
+  asyncHandler(async (req, res) => {
+    const { doctorId, start } = req.query;
+    const from = new Date(String(start));
+    if (
+      !/^[a-f0-9]{24}$/i.test(String(doctorId)) ||
+      !Number.isFinite(from.getTime())
+    ) {
+      throw new AppError("Choose a doctor and date.", 400);
+    }
+    const busy = await Appointment.distinct("appointmentDate", {
+      doctor: String(doctorId),
+      status: { $in: ["pending", "confirmed"] },
+      appointmentDate: {
+        $gte: from,
+        $lt: new Date(from.getTime() + 26 * 3600000),
+      },
+    });
+    res.json({ data: busy });
+  }),
+);
+
 // PATCH /patient/appointments/:id/status — patients can only cancel
 router.patch(
   "/:id/status",

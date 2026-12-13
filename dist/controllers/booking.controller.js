@@ -18,14 +18,17 @@ exports.createAppointment = (0, helpers_1.asyncHandler)(async (req, res) => {
     if (!doctorId || !appointmentDate) {
         throw new helpers_1.AppError("doctorId and appointmentDate are required.", 400);
     }
-    // Double-booking check
-    const conflict = await Appointment_1.default.findOne({
-        doctor: doctorId,
-        appointmentDate: new Date(appointmentDate),
-        status: { $in: ["pending", "confirmed"] },
-    });
-    if (conflict) {
-        throw new helpers_1.AppError("This time slot is already booked.", 409);
+    const date = new Date(appointmentDate);
+    if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) {
+        throw new helpers_1.AppError("Choose a future date and time.", 400);
+    }
+    if (!(await User_1.default.exists({
+        _id: doctorId,
+        role: "doctor",
+        isActive: true,
+        "doctorProfile.isVerified": true,
+    }))) {
+        throw new helpers_1.AppError("Choose an available doctor.", 400);
     }
     const appointment = await Appointment_1.default.create({
         patient: req.user.id,
@@ -36,6 +39,10 @@ exports.createAppointment = (0, helpers_1.asyncHandler)(async (req, res) => {
             reportedSymptoms: symptoms ?? [],
             aiSuggestedPreliminaryDiagnosis: aiDiagnosis,
         },
+    }).catch((error) => {
+        if (error.code === 11000)
+            throw new helpers_1.AppError("Slot taken. Choose another time.", 409);
+        throw error;
     });
     // Notify the doctor in real-time (non-critical — do not fail the request)
     try {
@@ -89,14 +96,19 @@ exports.updateAppointmentStatus = (0, helpers_1.asyncHandler)(async (req, res) =
     }
     appointment.status = status;
     await appointment.save();
-    // Notify the patient in real-time
-    (0, socket_1.getIO)()
-        .to(appointment.patient.toString())
-        .emit("notification:appointment", {
-        message: "Appointment status updated",
-        appointmentId: appointment._id,
-        status,
-    });
+    // Notify the patient in real-time (non-critical — safe to ignore on serverless)
+    try {
+        (0, socket_1.getIO)()
+            .to(appointment.patient.toString())
+            .emit("notification:appointment", {
+            message: "Appointment status updated",
+            appointmentId: appointment._id,
+            status,
+        });
+    }
+    catch {
+        // Socket.io not available in serverless environments
+    }
     res.status(200).json({ success: true, data: appointment });
 });
 // ─── getDoctors ───────────────────────────────────────────────────────────────

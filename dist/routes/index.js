@@ -11,7 +11,6 @@ const admin_routes_1 = __importDefault(require("./admin.routes"));
 const engine_routes_1 = __importDefault(require("./engine.routes"));
 const medicine_routes_1 = __importDefault(require("./medicine.routes"));
 const disease_routes_1 = __importDefault(require("./disease.routes"));
-const auth_middleware_1 = require("../middleware/auth.middleware");
 const booking_controller_1 = require("../controllers/booking.controller");
 /**
  * Root API router — mounts all sub-routers under /api/v1.
@@ -29,7 +28,7 @@ router.use("/admin", admin_routes_1.default);
 router.use("/engine", engine_routes_1.default);
 router.use("/medicines", medicine_routes_1.default);
 router.use("/diseases", disease_routes_1.default);
-// Doctor discovery — any authenticated user
-router.get("/doctors", auth_middleware_1.verifyToken, booking_controller_1.getDoctors);
+// Doctor discovery — public, no auth required
+router.get("/doctors", booking_controller_1.getDoctors);
 exports.default = router;
 //# sourceMappingURL=index.js.map
