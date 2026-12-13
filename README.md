@@ -400,7 +400,7 @@ This project is for portfolio and demonstration purposes.
   Built with ❤️ by <a href="https://github.com/habib-web-dev1">habib-web-dev1</a>
 </div>
 
-See the [portfolio polish plan and verification record](docs/portfolio-polish.md).
+
 
 ### Booking index verification
 
